@@ -13,19 +13,19 @@ function lab(name,title,description,inputs,steps,extra=''){
   box(title,'<div class="lab-window"><div class="lab-head"><span class="lab-dots"><i></i><i></i><i></i></span><code>'+name+'</code><span class="lab-state" id="lab-state">IDLE</span></div><div class="lab-main"><p class="lab-description">'+description+'</p>'+inputs+'<ol class="lab-pipeline" id="lab-pipeline">'+steps.map(([name,desc])=>'<li><span class="step-icon">○</span><div><code>'+name+'</code><small>'+desc+'</small></div><span class="step-value">대기</span></li>').join('')+'</ol>'+extra+'<div class="lab-console"><span>EXECUTION OUTPUT</span><output id="result" aria-live="polite">실행 버튼을 눌러보세요.</output></div><div class="controls"><button class="run-btn" id="run">▶ 실행</button><button id="reset">초기화</button></div></div></div>');
   $('#reset').onclick=()=>{runVersion++;demo()};
 }
-async function execute(items,summary){
+async function execute(items,summary,onComplete){
   const token=++runVersion,root=$('#lab-pipeline'),button=$('#run'),state=$('#lab-state');button.disabled=true;state.textContent='RUNNING';out('');
   const rows=[...root.children];rows.forEach(row=>{row.className='';row.querySelector('.step-icon').textContent='○';row.querySelector('.step-value').textContent='대기'});
   for(let i=0;i<rows.length;i++){
     if(token!==runVersion||!root.isConnected)return;
     const row=rows[i],item=items[i]||['skip','실행 생략'];
-    if(item[0]!=='skip'){row.className='active';row.querySelector('.step-icon').textContent='◉';row.querySelector('.step-value').textContent='처리 중';await wait(380)}
+    if(item[0]!=='skip'){row.className='active';row.querySelector('.step-icon').textContent='◉';row.querySelector('.step-value').textContent='처리 중';await wait(850)}
     if(token!==runVersion||!root.isConnected)return;
     row.className=item[0];row.querySelector('.step-icon').textContent=({ok:'✓',fail:'×',skip:'–',warn:'!'})[item[0]]||'✓';row.querySelector('.step-value').textContent=item[1];
     out(items.slice(0,i+1).map((v,j)=>v&&v[0]!=='skip'?'> '+rows[j].querySelector('code').textContent+': '+v[1]:'').filter(Boolean).join('\n'));
   }
   if(token!==runVersion||!root.isConnected)return;
-  out($('#result').textContent+'\n\n'+summary);state.textContent=items.some(x=>x[0]==='fail')?'HANDLED':items.some(x=>x[0]==='warn')?'CHECK':'DONE';button.disabled=false;
+  out($('#result').textContent+'\n\n'+summary);state.textContent=items.some(x=>x[0]==='fail')?'HANDLED':items.some(x=>x[0]==='warn')?'CHECK':'DONE';button.disabled=false;if(onComplete)onComplete();
 }
 const ok=x=>['ok',x],fail=x=>['fail',x],skip=['skip','생략'],warn=x=>['warn',x];
 const select=(id,label,options)=>'<label class="lab-label">'+label+'<select id="'+id+'">'+options.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label>';
@@ -62,10 +62,19 @@ function demo(){
  $('#run').onclick=()=>{const {v,k,w,b,a}=calculate();const route=w===.6?'답변 생성 LLM 유지':a>=.9?'기존 FAQ 빈도 증가 · 판단 LLM 생략':a>=.6?'LLM 동일 질문 판단':'새 FAQ 생성';execute([ok('vector='+v.toFixed(2)+' / keyword='+k.toFixed(2)),ok(b.toFixed(3)),ok(a.toFixed(3)),ok(route)],route)};
  }
  if(idx===7||idx===8){
- lab('lore_keeper.run()','설정 충돌을 어떻게 판단하는가?','설정 저장소에서 규칙과 예외를 검색하고, 검색된 근거가 실제로 존재하는지 확인합니다.',
- '<div class="lore-db"><div><small>RULE · 종족</small>엘프는 고기를 먹지 않는다.</div><div><small>EXCEPTION · 개인</small>리아는 고기를 먹을 수 있다.</div></div>'+select('scene','입력 청크',[['0','리아가 고기를 먹었다.'],['1','엘프 카이가 고기를 먹었다.'],['2','햇살이 비쳤다.']])+'<label class="lab-check"><input id="fake" type="checkbox"> 검색에 없는 근거를 생성했다고 가정</label>',
- [['classify','청크 유형 분류'],['extract','구조화된 설정 추출'],['search','과거 및 현재 설정 검색'],['judge','규칙·예외 적용'],['verify','근거 출처 확인'],['persist','저장 또는 보류']]);
- $('#run').onclick=()=>{const s=+$('#scene').value,f=$('#fake').checked;const a=s===2?[ok('단순 묘사'),skip,skip,skip,skip,ok('PASS')]:s===0?[ok('사실/행동'),ok('subject: 리아 · action: 고기 섭취'),ok('RULE + EXCEPTION'),ok('개인 예외 적용'),skip,ok('임시 저장 후보')]:[ok('사실/행동'),ok('subject: 카이 · action: 고기 섭취'),ok('RULE · 예외 없음'),warn('충돌 후보'),f?fail('근거가 검색 결과에 없음'):ok('엘프는 고기를 먹지 않는다.'),warn('영구 반영 보류')];execute(a,s===2?'PASS · Early Exit':s===0?'충돌 없음 · 현재 회차 임시 저장 후보':f?'근거 검증 실패 · 판정 신뢰 불가':'충돌 후보 · 회차 영구 반영 보류')};
+ lab('lore_keeper.run()','설정 충돌을 어떻게 판단하는가?','아래 예시 원고를 선택하고 실행하세요. 각 처리 단계는 약 0.85초 간격으로 표시됩니다. 가상의 규칙 기반 데모이며 실제 LLM 호출은 없습니다.',
+ '<div class="lore-db"><div><small>RULE · 종족 · L-001 / 1화</small>엘프는 고기를 먹지 않는다.</div><div><small>EXCEPTION · 개인 · L-002 / 2화</small>리아는 고기를 먹을 수 있다.</div></div>'+select('scene','입력 청크 · 3화',[['1','엘프 카이가 고기를 먹었다.'],['0','리아가 고기를 먹었다.'],['2','햇살이 비쳤다.']])+'<label class="lab-check"><input id="fake" type="checkbox"> 검색에 없는 근거를 생성했다고 가정 (충돌 예시 전용)</label>',
+ [['classify','청크 유형 분류'],['extract','구조화된 설정 추출'],['search','과거 및 현재 설정 검색'],['judge','규칙·예외 적용'],['verify','근거 출처 확인'],['persist','저장 또는 보류']],
+ '<section id="conflict-report" class="conflict-report" hidden aria-live="polite"><div class="report-heading"><span>DETECTION REPORT</span><strong id="report-status"></strong></div><div class="report-pair"><div><small>현재 원고 · 3화</small><p id="report-input"></p></div><div><small>검색된 기존 설정</small><p id="report-evidence"></p></div></div><dl><dt>충돌 항목</dt><dd id="report-field"></dd><dt>판정 이유</dt><dd id="report-reason"></dd><dt>근거 검증</dt><dd id="report-verify"></dd><dt>저장 정책</dt><dd id="report-persist"></dd></dl></section>');
+ const sync=()=>{$('#fake').disabled=$('#scene').value!=='1';if($('#fake').disabled)$('#fake').checked=false;$('#conflict-report').hidden=true};$('#scene').onchange=sync;$('#fake').onchange=()=>{$('#conflict-report').hidden=true};sync();
+ $('#run').onclick=()=>{
+ const s=+$('#scene').value,f=s===1&&$('#fake').checked;
+ const scene=['리아가 고기를 먹었다.','엘프 카이가 고기를 먹었다.','햇살이 비쳤다.'][s];
+ $('#conflict-report').hidden=true;$('#scene').disabled=true;$('#fake').disabled=true;
+ const a=s===2?[ok('단순 묘사 → Early Exit'),skip,skip,skip,skip,skip]:s===0?[ok('사실/행동'),ok('FACT | 리아 | 고기 섭취'),ok('L-001 RULE + L-002 EXCEPTION'),ok('개인 예외 적용 → 충돌 없음'),skip,ok('현재 회차 임시 저장 후보')]:[ok('사실/행동'),ok('FACT | 카이 | 엘프 | 고기 섭취'),ok('L-001 RULE · 적용 가능한 예외 없음'),warn('종족 식습관 규칙과 행동 불일치'),f?fail('생성 근거: 엘프는 물만 마신다. → 검색 결과 없음'):ok('L-001 원문 일치'),warn('회차 영구 반영 보류')];
+ const summary=s===2?'PASS · Early Exit':s===0?'충돌 없음 · 현재 회차 임시 저장 후보':f?'근거 검증 실패 · 판정 신뢰 불가':'충돌 감지 · 회차 영구 반영 보류';
+ execute(a,summary,()=>{const report=$('#conflict-report');report.dataset.kind=s===1?(f?'invalid':'conflict'):'pass';$('#report-status').textContent=s===1?(f?'근거 검증 실패':'설정 충돌 감지'):'충돌 없음';$('#report-input').textContent=scene;$('#report-evidence').textContent=s===2?'검색 생략':s===0?'[L-001 / 1화] 엘프는 고기를 먹지 않는다. / [L-002 / 2화] 리아는 고기를 먹을 수 있다.':'[L-001 / 1화] 엘프는 고기를 먹지 않는다.';$('#report-field').textContent=s===2?'해당 없음':s===0?'종족 식습관 규칙의 개인 예외':'카이의 행동 ↔ 엘프 종족 식습관 규칙';$('#report-reason').textContent=s===2?'새로운 설정을 추출할 필요가 없는 단순 묘사입니다.':s===0?'리아는 종족 규칙의 적용 대상이지만 개인 예외가 존재하므로 고기 섭취가 허용됩니다.':'카이는 엘프이며 고기를 먹었습니다. 기존 규칙은 엘프의 고기 섭취를 금지하고 카이에게 적용되는 예외가 없어 충돌 후보입니다.';$('#report-verify').textContent=s===2||s===0?'충돌 근거 검증 대상 없음':f?'실패: 생성된 근거 “엘프는 물만 마신다.”는 검색 결과에 없습니다. 충돌을 확정할 수 없습니다.':'통과: 제시한 근거가 L-001 원문에 존재합니다. 문자열 일치가 의미적 타당성을 보장하지는 않습니다.';$('#report-persist').textContent=s===2?'설정 저장 생략':s===0?'현재 회차 임시 저장 후보. 회차 전체 검증 후 영구 반영.':'영구 반영 보류 · 사용자 확인 필요';report.hidden=false;$('#scene').disabled=false;$('#fake').disabled=s!==1;});
+ };
  }
  if(idx===9){
  lab('storybook.generate_choices()','사용자가 읽는 동안 다음 장면을 준비한다면?','후보 하나에 2초가 걸리는 모형입니다. 순차와 병렬 생성의 진행 시간을 비교하세요.',
