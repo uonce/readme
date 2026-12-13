@@ -7,15 +7,72 @@ function box(title,body){$('#sim').innerHTML='<section class="demo"><div class="
 function out(t){$('#result').textContent=t}
 function buttons(labels,fn){$('#sim').querySelectorAll('button[data-n]').forEach(b=>b.onclick=()=>fn(+b.dataset.n))}
 const controls=labels=>'<div class="controls">'+labels.map((l,i)=>'<button data-n="'+i+'">'+l+'</button>').join('')+'</div><output id="result" aria-live="polite">시나리오를 선택하세요.</output>';
-function demo(){if(idx===2){box('저장 실패가 발생하면?',controls(['정상 저장','이력 저장 실패','원본 커밋 실패','커밋 결과 불명']));buttons([],n=>out(['원본 변경(미커밋) → 이력 커밋 → 원본 커밋 ✓\n원본 변경 및 이력 저장 완료','원본 변경(미커밋) → 이력 실패 → 원본 롤백\n변경 없음','원본 변경(미커밋) → 이력 커밋 → 원본 명확한 실패 → 이력 보상 삭제','이력 커밋 → 원본 응답 유실\n원본 상태 불명: 상태 확인 및 정합성 점검 필요'][n]))}
-if(idx===3){box('배치 예외 처리 체험',controls(['정상 사용자','개별 데이터 오류','잠금 오류','정책 캐시 실패']));buttons([],n=>out(['정상 → 합산 → 할인 → Writer → 성공','개별 사용자 오류 → Skip → 다음 사용자 처리','잠금 오류 → Retry (최대 3회 설정) → 실패 시 Job 정책에 따름','공통 정책 캐시 실패 → Fail → 전체 정산 중단'][n]))}
-if(idx===4){box('복합 인덱스 탐색 범위 비교','<p>모형: 사용자 20명 × 월 12개. 사용자 3명, 월 1~12를 조회합니다.</p>'+controls(['월 선행','사용자 선행'])+'<div class="cells" id="cells"></div>');buttons([],scan);scan(0)}
-if(idx===5||idx===6){box('검색 점수와 FAQ 중복 판정','<div class="sliders"><label>변환 벡터 유사도 <span id="vval"></span><input id="v" type="range" min="0" max="1" step=".01" value=".95"></label><label>정규화 키워드 점수 <span id="kval"></span><input id="k" type="range" min="0" max="1" step=".01" value=".05"></label></div><div class="controls"><label>가중치 <select id="mode"><option value=".7">FAQ 7:3</option><option value=".6">Runtime 6:4</option></select></label></div><output id="result" aria-live="polite"></output>');['v','k','mode'].forEach(x=>$('#'+x).oninput=score);score()}
-if(idx===7||idx===8){box('설정 충돌·근거 검증','<p>RULE: 엘프는 고기를 먹지 않는다. EXCEPTION: 리아는 고기를 먹을 수 있다.</p><div class="controls"><select id="scene" aria-label="장면"><option value="0">리아가 고기를 먹었다.</option><option value="1">엘프 카이가 고기를 먹었다.</option><option value="2">햇살이 비쳤다.</option></select><label><input id="fake" type="checkbox"> 잘못된 근거 삽입</label><button id="detect">탐지 실행</button></div><output id="result" aria-live="polite">장면을 선택하세요.</output>');$('#detect').onclick=lore}
-if(idx===9){box('순차 생성 vs 병렬 선생성','<p>각 후보 2초로 단순화한 실제 타이머 데모.</p>'+controls(['순차 생성','병렬 선생성','선택 A'])+'<div id="bars"></div>');buttons([],n=>n===2?choose():story(n===1))}}
-function scan(user){$('#cells').innerHTML=Array.from({length:240},(_,i)=>{const hit=user?Math.floor(i/12)<3:i%20<3;return '<span title="'+(hit?'조건 일치':'다른 사용자')+'" style="background:'+(hit?'#2b6cb0':user?'#e2e8f0':'#b9cce3')+'"></span>'}).join('');out(user?'사용자 선행: 모형상 36개 연속 대상 범위':'월 선행: 모형상 240개 범위에서 36개 필터링. 실제 DB 실행 계획은 다를 수 있습니다.')}
-function score(){const v=+$('#v').value,k=+$('#k').value,w=+$('#mode').value,b=v*w+k*(1-w),a=v>=.85?Math.max(.9,b):b;$('#vval').textContent=v.toFixed(2);$('#kval').textContent=k.toFixed(2);out('기존 가중합 '+b.toFixed(3)+' → 개선 '+a.toFixed(3)+'\n'+(w===.6?'Runtime: 답변 생성 LLM은 유지':a>=.9?'FAQ: 판단 LLM 생략 · 기존 빈도 증가':a>=.6?'FAQ: LLM 동일 질문 판단':'FAQ: 신규 생성'))}
-function lore(){const s=+$('#scene').value,f=$('#fake').checked;out(s===2?'분류: 단순 묘사 → PASS':s===0?'RULE 검색 → 개인 EXCEPTION 적용 → PASS':f?'충돌 후보 → 근거가 검색 결과에 없음 → 검증 실패':'RULE 검색 → 적용 예외 없음 → 충돌 후보\n근거: 엘프는 고기를 먹지 않는다.\n현재 회차 영구 반영 보류')}
-function story(p){clearInterval(timer);start=Date.now();$('#bars').innerHTML=['A','B','C'].map(x=>'<div>후보 '+x+'<div class="bar"><i style="width:0%"></i></div></div>').join('');out('생성 중…');timer=setInterval(()=>{const t=(Date.now()-start)/1000;document.querySelectorAll('.bar i').forEach((el,i)=>el.style.width=Math.max(0,Math.min(100,(t-(p?0:i*2))/2*100))+'%');if(t>=(p?2:6)){clearInterval(timer);out('후보 3개 준비 완료 · '+(p?'약 2초':'약 6초')+' (데모)')}},50)}
-function choose(){if(!start){out('먼저 생성 방식을 선택하세요.');return}if(Date.now()-start<2000){out('선택 A: 결과 준비 중. 완료 후 선택해 주세요.');return}clearInterval(timer);out('선택 A 반영 · 미선택 B/C 결과 폐기 또는 진행 작업 취소 요청. 외부 작업 완전 취소 보장 아님.');start=0}
+let runVersion=0;
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function lab(name,title,description,inputs,steps,extra=''){
+  box(title,'<div class="lab-window"><div class="lab-head"><span class="lab-dots"><i></i><i></i><i></i></span><code>'+name+'</code><span class="lab-state" id="lab-state">IDLE</span></div><div class="lab-main"><p class="lab-description">'+description+'</p>'+inputs+'<ol class="lab-pipeline" id="lab-pipeline">'+steps.map(([name,desc])=>'<li><span class="step-icon">○</span><div><code>'+name+'</code><small>'+desc+'</small></div><span class="step-value">대기</span></li>').join('')+'</ol>'+extra+'<div class="lab-console"><span>EXECUTION OUTPUT</span><output id="result" aria-live="polite">실행 버튼을 눌러보세요.</output></div><div class="controls"><button class="run-btn" id="run">▶ 실행</button><button id="reset">초기화</button></div></div></div>');
+  $('#reset').onclick=()=>{runVersion++;demo()};
+}
+async function execute(items,summary){
+  const token=++runVersion,root=$('#lab-pipeline'),button=$('#run'),state=$('#lab-state');button.disabled=true;state.textContent='RUNNING';out('');
+  const rows=[...root.children];rows.forEach(row=>{row.className='';row.querySelector('.step-icon').textContent='○';row.querySelector('.step-value').textContent='대기'});
+  for(let i=0;i<rows.length;i++){
+    if(token!==runVersion||!root.isConnected)return;
+    const row=rows[i],item=items[i]||['skip','실행 생략'];
+    if(item[0]!=='skip'){row.className='active';row.querySelector('.step-icon').textContent='◉';row.querySelector('.step-value').textContent='처리 중';await wait(380)}
+    if(token!==runVersion||!root.isConnected)return;
+    row.className=item[0];row.querySelector('.step-icon').textContent=({ok:'✓',fail:'×',skip:'–',warn:'!'})[item[0]]||'✓';row.querySelector('.step-value').textContent=item[1];
+    out(items.slice(0,i+1).map((v,j)=>v&&v[0]!=='skip'?'> '+rows[j].querySelector('code').textContent+': '+v[1]:'').filter(Boolean).join('\n'));
+  }
+  if(token!==runVersion||!root.isConnected)return;
+  out($('#result').textContent+'\n\n'+summary);state.textContent=items.some(x=>x[0]==='fail')?'HANDLED':items.some(x=>x[0]==='warn')?'CHECK':'DONE';button.disabled=false;
+}
+const ok=x=>['ok',x],fail=x=>['fail',x],skip=['skip','생략'],warn=x=>['warn',x];
+const select=(id,label,options)=>'<label class="lab-label">'+label+'<select id="'+id+'">'+options.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label>';
+function demo(){
+ runVersion++;
+ if(idx===1||idx===2){
+ lab('audit.save_change()','변경 이력은 언제 저장해야 할까?','가상의 보안 설정값을 수정하고 원본 DB와 이력 DB가 각각 어떻게 변경되는지 확인하세요.',
+ '<div class="lab-inputs">'+select('setting','설정 변경',[['on','비활성 → 활성'],['off','활성 → 비활성']])+select('fault','실패 조건',[['none','정상'],['audit','이력 DB 저장 실패'],['main','원본 DB 커밋 실패'],['unknown','원본 커밋 응답 유실']])+'</div>',
+ [['begin','원본 DB 트랜잭션'],['audit','변경 이력 저장'],['commit','원본 DB 커밋'],['recover','보상 처리 또는 상태 확인']],
+ '<div class="lab-note">MariaDB와 SQLite는 독립된 DB입니다. 이 모형은 정상·실패 분기를 설명하며 분산 트랜잭션의 원자성을 보장하지 않습니다.</div>');
+ $('#run').onclick=()=>{const f=$('#fault').value,v=$('#setting').value==='on'?'비활성 → 활성':'활성 → 비활성';const cases={none:[[ok(v+' (미커밋)'),ok('before/after 기록'),ok('COMMIT'),skip],'원본과 이력 모두 저장됨'],audit:[[ok(v+' (미커밋)'),fail('INSERT 실패'),skip,ok('원본 ROLLBACK')],'원본 변경 없음 · 이력 없음'],main:[[ok(v+' (미커밋)'),ok('이력 COMMIT'),fail('커밋 실패 확정'),ok('이력 보상 DELETE')],'변경 실패 · 잘못된 이력 제거'],unknown:[[ok(v+' (미커밋)'),ok('이력 COMMIT'),warn('결과 불명'),warn('원본 상태 재확인 필요')],'자동 삭제 금지: 정합성 점검 필요 (개선 시나리오)']};execute(...cases[f])};
+ }
+ if(idx===3){
+ lab('billing.process_user()','정산 오류의 영향 범위에 따른 분기','사용자 1명의 가상 청구 내역을 처리합니다. 개별 오류와 공통 오류를 비교하세요.',
+ '<div class="lab-inputs"><label class="lab-label">기본 청구액 (원)<input id="amount" type="number" min="0" max="1000000" value="50000"></label>'+select('fault','오류 유형',[['none','정상'],['data','개별 데이터 오류'],['lock','일시적 잠금 오류'],['cache','공통 정책 캐시 실패']])+'</div>',
+ [['beforeJob','정책 캐시 준비'],['read','사용자 및 청구 조회'],['process','금액 계산 및 검증'],['write','결과 저장'],['next','다음 사용자 / 작업 중단']]);
+ $('#run').onclick=()=>{const raw=+$('#amount').value;if(!Number.isFinite(raw)||raw<0||raw>1000000){out('0~1,000,000원 사이 값을 입력하세요.');return}const f=$('#fault').value,net=Math.floor(raw*.9/10)*10;const base=[ok('정책 로딩'),ok(raw.toLocaleString()+'원'),ok('예시 10% 할인 → '+net.toLocaleString()+'원')];const cases={none:[[...base,ok('저장 성공'),ok('다음 사용자')],'SUCCESS'],data:[[...base.slice(0,2),fail('잘못된 사용자 데이터'),skip,ok('Skip 후 계속')],'개별 오류 기록 · 다른 사용자는 처리'],lock:[[...base,warn('잠금 → Retry → 성공'),ok('다음 사용자')],'일시적 오류 재시도 예시'],cache:[[fail('공통 정책 로딩 실패'),skip,skip,skip,fail('Job 중단')],'FAIL · 전체 정산 결과 보호']};execute(...cases[f])};
+ }
+ if(idx===4){
+ lab('billing.index_scan()','복합 인덱스 순서에 따른 탐색 범위','20명 × 12개월의 가상 데이터를 정렬합니다. 범위 탐색 모형이며 실제 MySQL 실행 계획과는 다를 수 있습니다.',
+ '<div class="lab-inputs">'+select('order','복합 인덱스',[['date','(month, user_id)'],['user','(user_id, month)']])+'<label class="lab-label">조회할 사용자 수 <input id="users" type="range" min="1" max="20" value="3"><span id="users-val">3명</span></label></div>',
+ [['predicate','조회 조건 구성'],['range','정렬된 키 범위 탐색'],['filter','조건에 맞는 행 추출']],
+ '<div class="cells" id="cells"></div><p class="lab-note">파랑: 조회 대상 · 연한 파랑: 범위 내 다른 행 · 회색: 범위 밖</p>');
+ const paint=()=>{const u=+$('#users').value,byUser=$('#order').value==='user';$('#users-val').textContent=u+'명';$('#cells').innerHTML=Array.from({length:240},(_,i)=>{const hit=byUser?Math.floor(i/12)<u:i%20<u;return '<span style="background:'+(hit?'#2b6cb0':byUser?'#e2e8f0':'#b9cce3')+'"></span>'}).join('')};$('#users').oninput=paint;$('#order').onchange=paint;paint();
+ $('#run').onclick=()=>{const n=+$('#users').value*12,scan=$('#order').value==='user'?n:240;paint();execute([ok('사용자 '+$('#users').value+'명 · 12개월'),ok(scan+'행 범위'),ok(n+'행 반환')],'모형 탐색 범위 '+scan+' / 240 · 실제 DB 벤치마크 아님')};
+ }
+ if(idx===5||idx===6){
+ lab('faq.match()','의미 유사도가 높아도 LLM을 호출할까?','정규화된 키워드 점수와 변환된 벡터 유사도를 직접 조절해 단순 가중합과 개선 점수를 비교하세요.',
+ '<div class="sliders"><label class="lab-label">변환 벡터 유사도 <span id="vval"></span><input id="v" type="range" min="0" max="1" step=".01" value=".95"></label><label class="lab-label">정규화 키워드 점수 <span id="kval"></span><input id="k" type="range" min="0" max="1" step=".01" value=".05"></label></div>'+select('mode','검색 모드',[['.7','FAQ 중복 판정 (7:3)'],['.6','Runtime 검색 (6:4)']]),
+ [['normalize','검색 점수 준비'],['weighted','기존 가중합'],['script_score','높은 유사도 보정'],['route','후속 처리 분기']],
+ '<div class="lab-metrics"><div><small>기존 가중합</small><strong id="base-score">–</strong><div class="bar"><i id="base-bar"></i></div></div><div><small>개선 점수</small><strong id="new-score">–</strong><div class="bar"><i id="new-bar"></i></div></div></div>');
+ const calculate=()=>{const v=+$('#v').value,k=+$('#k').value,w=+$('#mode').value,b=v*w+k*(1-w),a=v>=.85?Math.max(.9,b):b;$('#vval').textContent=v.toFixed(2);$('#kval').textContent=k.toFixed(2);$('#base-score').textContent=b.toFixed(3);$('#new-score').textContent=a.toFixed(3);$('#base-bar').style.width=b*100+'%';$('#new-bar').style.width=a*100+'%';return {v,k,w,b,a}};
+ ['v','k','mode'].forEach(x=>$('#'+x).oninput=calculate);calculate();
+ $('#run').onclick=()=>{const {v,k,w,b,a}=calculate();const route=w===.6?'답변 생성 LLM 유지':a>=.9?'기존 FAQ 빈도 증가 · 판단 LLM 생략':a>=.6?'LLM 동일 질문 판단':'새 FAQ 생성';execute([ok('vector='+v.toFixed(2)+' / keyword='+k.toFixed(2)),ok(b.toFixed(3)),ok(a.toFixed(3)),ok(route)],route)};
+ }
+ if(idx===7||idx===8){
+ lab('lore_keeper.run()','설정 충돌을 어떻게 판단하는가?','설정 저장소에서 규칙과 예외를 검색하고, 검색된 근거가 실제로 존재하는지 확인합니다.',
+ '<div class="lore-db"><div><small>RULE · 종족</small>엘프는 고기를 먹지 않는다.</div><div><small>EXCEPTION · 개인</small>리아는 고기를 먹을 수 있다.</div></div>'+select('scene','입력 청크',[['0','리아가 고기를 먹었다.'],['1','엘프 카이가 고기를 먹었다.'],['2','햇살이 비쳤다.']])+'<label class="lab-check"><input id="fake" type="checkbox"> 검색에 없는 근거를 생성했다고 가정</label>',
+ [['classify','청크 유형 분류'],['extract','구조화된 설정 추출'],['search','과거 및 현재 설정 검색'],['judge','규칙·예외 적용'],['verify','근거 출처 확인'],['persist','저장 또는 보류']]);
+ $('#run').onclick=()=>{const s=+$('#scene').value,f=$('#fake').checked;const a=s===2?[ok('단순 묘사'),skip,skip,skip,skip,ok('PASS')]:s===0?[ok('사실/행동'),ok('subject: 리아 · action: 고기 섭취'),ok('RULE + EXCEPTION'),ok('개인 예외 적용'),skip,ok('임시 저장 후보')]:[ok('사실/행동'),ok('subject: 카이 · action: 고기 섭취'),ok('RULE · 예외 없음'),warn('충돌 후보'),f?fail('근거가 검색 결과에 없음'):ok('엘프는 고기를 먹지 않는다.'),warn('영구 반영 보류')];execute(a,s===2?'PASS · Early Exit':s===0?'충돌 없음 · 현재 회차 임시 저장 후보':f?'근거 검증 실패 · 판정 신뢰 불가':'충돌 후보 · 회차 영구 반영 보류')};
+ }
+ if(idx===9){
+ lab('storybook.generate_choices()','사용자가 읽는 동안 다음 장면을 준비한다면?','후보 하나에 2초가 걸리는 모형입니다. 순차와 병렬 생성의 진행 시간을 비교하세요.',
+ select('generation','생성 방식',[['serial','선택지 순차 생성'],['parallel','비동기 병렬 선생성']]),
+ [['read','현재 장면 읽기'],['generate','세 후보 생성'],['select','사용자 선택'],['persist','선택 장면 반영']],
+ '<div id="bars"></div><div class="controls"><button id="pick" disabled>후보 A 선택</button></div>');
+ $('#run').onclick=()=>{clearInterval(timer);const p=$('#generation').value==='parallel',token=++runVersion,root=$('#lab-pipeline'),rows=[...root.children];$('#run').disabled=true;$('#pick').disabled=true;$('#lab-state').textContent='RUNNING';rows.forEach(r=>{r.className='';r.querySelector('.step-value').textContent='대기';r.querySelector('.step-icon').textContent='○'});const set=(i,cl,v)=>{rows[i].className=cl;rows[i].querySelector('.step-value').textContent=v;rows[i].querySelector('.step-icon').textContent=cl==='ok'?'✓':cl==='active'?'◉':'○'};set(0,'active','읽는 중');set(1,'active','생성 중');$('#bars').innerHTML=['A','B','C'].map(x=>'<div class="choice-row"><code>후보 '+x+'</code><div class="bar"><i style="width:0%"></i></div></div>').join('');const began=Date.now();out('현재 장면을 읽으며 후보를 준비합니다.');timer=setInterval(()=>{if(token!==runVersion||!root.isConnected){clearInterval(timer);return}const t=(Date.now()-began)/1000;root.parentElement.querySelectorAll('#bars .bar i').forEach((el,i)=>el.style.width=Math.max(0,Math.min(100,(t-(p?0:i*2))/2*100))+'%');if(t>=2){set(0,'ok','읽기 완료');$('#pick').disabled=false;set(2,'active','선택 가능')}if(t>=(p?2:6)){clearInterval(timer);set(1,'ok',p?'약 2초':'약 6초');out('후보 3개 준비 완료. A를 선택하세요.')}},50);$('#pick').onclick=()=>{clearInterval(timer);set(1,'ok','선택 A 준비 완료');set(2,'ok','A 선택');set(3,'ok','A 반영 · B/C 폐기');$('#lab-state').textContent='DONE';$('#run').disabled=false;$('#pick').disabled=true;out('선택 장면만 반영. 미선택 결과 폐기 또는 작업 취소 요청. 실제 외부 작업의 완전 취소를 보장하지 않습니다.')}};
+ }
+}
 $('#prev').onclick=()=>go(idx-1);$('#next').onclick=()=>go(idx+1);window.addEventListener('hashchange',()=>{const n=Number(location.hash.slice(2))-1;if(Number.isInteger(n)&&n>=0&&n<10&&n!==idx){clearInterval(timer);start=0;idx=n;render()}});const n=Number(location.hash.slice(2))-1;if(Number.isInteger(n)&&n>=0&&n<10)idx=n;render();
