@@ -83,4 +83,4 @@ function demo(){
  }
 }
 
-idx=Number(new URLSearchParams(location.search).get('page'));if(!Number.isInteger(idx)||idx<1||idx>9)idx=8;demo();const notify=()=>parent.postMessage({type:'portfolio-lab-height',page:idx,height:document.documentElement.scrollHeight},location.origin);new ResizeObserver(notify).observe(document.body);notify();
+idx=Number(new URLSearchParams(location.search).get('page'));if(!Number.isInteger(idx)||idx<1||idx>9)idx=8;demo();const notify=()=>parent.postMessage({type:'portfolio-lab-height',page:idx,height:Math.ceil(document.getElementById('sim').getBoundingClientRect().height)},location.origin);new ResizeObserver(notify).observe(document.getElementById('sim'));notify();
