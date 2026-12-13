@@ -8,7 +8,7 @@ const projects=[
 ];
 const $=s=>document.querySelector(s);
 const flows={secui:['React / TS','FastAPI','MariaDB + SQLite'],billing:['Reader','Processor','Writer','Kafka 발송'],freetalk:['상담 종료','Worker / Outbox','FastAPI Consumer','ES / FAQ'],narrator:['분류','설정 추출','검색','판정 / 검증'],storybook:['현재 장면','후보 병렬 생성','선택','S3 저장']};
-const metrics={billing:[['3시간','초기 · 10만 건 미만에서 중단'],['약 10분','개선 · 500만 건 완료']],narrator:[['0.49 → 0.64','장편 F1 · 팀 연구'],['0.42 → 0.65','장편 Precision · 팀 연구']],storybook:[['약 10분 → 1분','후보 3개 생성 · 경험 기반'],['약 10초 이내','체감 대기 · 경험 기반']]};
+const metrics={billing:[['3시간','초기 · 10만 건 미만에서 중단'],['약 10분','개선 · 500만 건 완료']],narrator:[['0.42 → 0.65','장편 Precision · 팀 연구'],['0.49 → 0.64','장편 F1 · 보조 지표']],storybook:[['약 10분 → 1분','후보 3개 생성 · 경험 기반'],['약 10초 이내','체감 대기 · 경험 기반']]};
 const intro={secui:'기존 업무 DB를 유지하면서 레거시 설정 관리 도구를 웹으로 전환했습니다.',billing:'100만 사용자의 대용량 통신요금 정산을 설계하고 조회 병목과 예외 처리 문제를 개선했습니다.',freetalk:'상담 기록을 재사용할 수 있는 FAQ로 축적하고 검색 및 판단 기준을 개선했습니다.',narrator:'장편 웹소설 설정을 구조화하고 검색된 근거를 이용해 충돌을 탐지합니다.',storybook:'아이의 선택에 따라 다음 장면이 생성되는 동화 서비스의 대기 시간을 개선했습니다.'};
 function detail(i){const p=P[i];return '<section class="decision" id="p'+(i+1)+'"><h4>'+p[1]+'</h4><p class="decision-lead">'+p[3]+'</p><div class="decision-grid">'+p[4].map(c=>'<div><h5>'+c[0]+'</h5><p>'+c[1]+'</p><p>'+c[2]+'</p></div>').join('')+'</div></section>'}
 function lab(i,t){return '<div class="embedded-lab"><div class="lab-caption"><span>'+t+'</span><small>INTERACTIVE DEMO</small></div><iframe title="'+t+'" data-page="'+i+'" src="./lab.html?page='+i+'" loading="lazy"></iframe></div>'}
